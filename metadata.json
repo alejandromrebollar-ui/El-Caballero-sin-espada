@@ -1,0 +1,6 @@
+{
+  "name": "El Caballero sin Espada",
+  "description": "Videojuego runner 2D de fantasía medieval en el que un pequeño caballero sin espada corre automáticamente a través de un bosque tenebroso, una capital en llamas y un castillo en ruinas para reclamar su destino.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
