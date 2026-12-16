@@ -9,12 +9,12 @@
     <title>El Caballero sin Espada</title>
     <meta
       name="description"
-      content="Videojuego runner 3D de fantasía medieval. Corre automáticamente y salta para esquivar orcos, diablillos, arañas, dragones, fantasmas y caballeros oscuros hasta la espada legendaria."
+      content="Videojuego runner 2D de fantasía medieval. Corre automáticamente y salta para esquivar orcos, diablillos, arañas, dragones, fantasmas y caballeros oscuros hasta la espada legendaria."
     />
     <meta property="og:title" content="El Caballero sin Espada" />
     <meta
       property="og:description"
-      content="Videojuego runner 3D de fantasía medieval. Salta, sobrevive a la oscuridad y recupera la espada legendaria."
+      content="Videojuego runner 2D de fantasía medieval. Salta, sobrevive a la oscuridad y recupera la espada legendaria."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -25,19 +25,11 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./css/estilos.css" />
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-        }
-      }
-    </script>
   </head>
   <body>
     <div class="app-root">
-      <!-- Contenedor 3D de Three.js -->
-      <div id="game-stage" class="game-stage" aria-label="Escenario 3D del juego"></div>
+      <!-- Contenedor 2D en Canvas -->
+      <div id="game-stage" class="game-stage" aria-label="Escenario 2D del juego"></div>
 
       <!-- Destello breve de impacto -->
       <div id="hit-flash" class="hit-flash" aria-hidden="true"></div>
@@ -147,7 +139,7 @@
         <div class="title-vignette" aria-hidden="true"></div>
 
         <div class="title-topbar">
-          <div id="title-stats" class="title-stats">Aventura Runner 3D Medieval</div>
+          <div id="title-stats" class="title-stats">Runner 2D Medieval</div>
           <button type="button" class="btn-icon" data-action="toggle-mute" aria-label="Silenciar sonido"></button>
         </div>
 
@@ -324,8 +316,8 @@
           </div>
           <div class="credits-block">
             <div class="credits-block__title">CRÉDITOS</div>
-            <div>EL CABALLERO SIN ESPADA — Aventura Runner 3D Medieval</div>
-            <div>Escena Three.js y banda sonora procedimental · Gracias por jugar</div>
+            <div>EL CABALLERO SIN ESPADA — Aventura Runner 2D Medieval</div>
+            <div>Ilustración procedural en tinta y banda sonora procedimental · Gracias por jugar</div>
           </div>
           <div class="modal-actions modal-actions--center">
             <button type="button" class="btn-ink" data-action="play">VOLVER A JUGAR</button>

@@ -226,7 +226,7 @@ export class UIController {
           snapshot.bestTime
         )}</strong>${victoryPart}`;
       } else {
-        this.el.titleStats.textContent = 'Aventura Runner 3D Medieval';
+        this.el.titleStats.textContent = 'Runner 2D Medieval';
       }
       return;
     }
