@@ -2,28 +2,339 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
     <title>El Caballero sin Espada</title>
     <meta
       name="description"
-      content="Videojuego runner 2D de fantasía medieval. Corre automáticamente y salta para esquivar orcos, diablillos, arañas, dragones, fantasmas y caballeros oscuros a través de tres niveles."
+      content="Videojuego runner 3D de fantasía medieval. Corre automáticamente y salta para esquivar orcos, diablillos, arañas, dragones, fantasmas y caballeros oscuros hasta la espada legendaria."
     />
     <meta property="og:title" content="El Caballero sin Espada" />
     <meta
       property="og:description"
-      content="Videojuego runner 2D de fantasía medieval. Salta, sobrevive a la oscuridad y recupera la espada legendaria."
+      content="Videojuego runner 3D de fantasía medieval. Salta, sobrevive a la oscuridad y recupera la espada legendaria."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <link rel="stylesheet" href="./css/estilos.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
   </head>
-  <body class="bg-[#F6F3EB] text-[#111111] antialiased selection:bg-neutral-900/20 selection:text-neutral-900 overflow-hidden">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body>
+    <div class="app-root">
+      <!-- Contenedor 3D de Three.js -->
+      <div id="game-stage" class="game-stage" aria-label="Escenario 3D del juego"></div>
+
+      <!-- Destello breve de impacto -->
+      <div id="hit-flash" class="hit-flash" aria-hidden="true"></div>
+
+      <!-- Cortina negra de transición entre niveles (izquierda a derecha) -->
+      <div id="level-transition" class="level-transition hidden" aria-hidden="true">
+        <div id="transition-curtain" class="level-transition__curtain">
+          <div id="transition-content" class="level-transition__content">
+            <h2 id="transition-title" class="level-transition__title"></h2>
+            <p id="transition-sub" class="level-transition__subtitle"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- CINEMÁTICA DE INTRODUCCIÓN -->
+      <div id="screen-intro" class="intro-overlay hidden">
+        <div class="intro-top">
+          <button type="button" class="btn-icon" data-action="toggle-mute" aria-label="Silenciar sonido"></button>
+          <button type="button" id="btn-intro-skip" class="btn-skip">Saltar</button>
+        </div>
+        <div id="intro-dialogue-wrap" class="intro-dialogue-wrap hidden">
+          <div class="intro-dialogue-card">
+            <p id="intro-dialogue-text" class="intro-dialogue-text"></p>
+            <div class="intro-dialogue-footer">
+              <span class="intro-dialogue-hint">Toca la pantalla o pulsa Espacio</span>
+              <button type="button" id="btn-intro-next" class="btn-intro-next">CONTINUAR</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HUD EN PARTIDA -->
+      <div id="hud-overlay" class="hud-overlay hidden">
+        <div>
+          <div class="hud-top">
+            <div class="hud-card hud-level-card">
+              <div id="hud-level-name" class="hud-level-name">NIVEL 1: EL BOSQUE TENEBROSO</div>
+              <div id="hud-flame-row" class="hud-context-line hidden">
+                <span aria-hidden="true">✦</span>
+                <span id="hud-flame-text" class="font-mono-tabular"></span>
+              </div>
+              <div id="hud-keys-row" class="hud-context-line hidden">
+                <span aria-hidden="true">⚷</span>
+                <span id="hud-keys-text" class="font-mono-tabular"></span>
+              </div>
+            </div>
+
+            <div class="hud-card hud-progress-card">
+              <div class="hud-progress-labels">
+                <span>Progreso del recorrido</span>
+                <span id="hud-progress-pct" class="font-mono-tabular">0%</span>
+              </div>
+              <div class="hud-progress-track">
+                <div id="hud-progress-fill" class="hud-progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="hud-right">
+              <div class="hud-card">
+                <div class="hud-timer-label">Supervivencia</div>
+                <div id="hud-timer" class="hud-timer-value font-mono-tabular">00:00</div>
+              </div>
+              <button type="button" class="btn-icon" data-action="toggle-mute" aria-label="Silenciar sonido"></button>
+              <button type="button" id="btn-pause" class="btn-icon" data-action="toggle-pause" aria-label="Pausar juego">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <rect x="6" y="4" width="4" height="16" />
+                  <rect x="14" y="4" width="4" height="16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="hud-mobile-progress">
+            <div class="hud-progress-labels">
+              <span>Progreso</span>
+              <span id="hud-mobile-pct" class="font-mono-tabular">0%</span>
+            </div>
+            <div class="hud-progress-track">
+              <div id="hud-mobile-fill" class="hud-progress-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div id="hud-banner" class="hud-banner hidden">
+            <h2 id="hud-banner-title" class="hud-banner__title"></h2>
+            <p id="hud-banner-sub" class="hud-banner__sub"></p>
+          </div>
+          <div id="hud-headline" class="hud-headline hidden">
+            <h2 id="hud-headline-title" class="hud-headline__title"></h2>
+          </div>
+        </div>
+
+        <div class="hud-hint">
+          <span id="hud-hint-text">Espacio / Clic / Tocar para saltar · Mantener para salto más alto</span>
+        </div>
+      </div>
+
+      <!-- PANTALLA DE TÍTULO -->
+      <section id="screen-title" class="title-overlay">
+        <img
+          id="title-backdrop"
+          class="title-backdrop"
+          src="./assets/images/title_screen_backdrop_1797009385472.jpg"
+          alt="Bosque tenebroso, capital en llamas y castillo medieval en tinta"
+        />
+        <div class="title-vignette" aria-hidden="true"></div>
+
+        <div class="title-topbar">
+          <div id="title-stats" class="title-stats">Aventura Runner 3D Medieval</div>
+          <button type="button" class="btn-icon" data-action="toggle-mute" aria-label="Silenciar sonido"></button>
+        </div>
+
+        <main class="title-main">
+          <div class="title-grid">
+            <div class="title-copy">
+              <svg viewBox="0 0 64 40" class="title-crest" fill="none" aria-hidden="true">
+                <path
+                  d="M32 4L48 10V21C48 29.5 41 35.5 32 38C23 35.5 16 29.5 16 21V10L32 4Z"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  fill="rgba(17, 17, 17, 0.05)"
+                />
+                <path
+                  d="M25 18L32 13L39 18M27 25H37"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                />
+              </svg>
+
+              <h1 class="title-heading">EL CABALLERO SIN ESPADA</h1>
+              <p class="title-lead">
+                Despertado por una voz lejana entre las tinieblas, corre sin tregua por el bosque maldito, la capital en llamas y el castillo en ruinas para reclamar la espada legendaria.
+              </p>
+
+              <div class="title-actions">
+                <button type="button" class="btn-ink" data-action="play">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                    <polygon points="5 3 19 12 5 21 5 3" />
+                  </svg>
+                  JUGAR
+                </button>
+                <button type="button" class="btn-paper" data-action="open-instructions">
+                  INSTRUCCIONES
+                </button>
+              </div>
+
+              <div class="title-levels">
+                <div class="title-levels__label">Probar directamente cualquier fase:</div>
+                <div class="title-levels__row">
+                  <button type="button" class="btn-level" data-start-level="1">1. El Bosque</button>
+                  <button type="button" class="btn-level" data-start-level="2">2. La Capital</button>
+                  <button type="button" class="btn-level" data-start-level="3">3. El Castillo</button>
+                  <button type="button" class="btn-level" data-start-level="4">4. Sala del Trono</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="title-portrait-wrap">
+              <div class="title-portrait-frame">
+                <img
+                  id="title-portrait"
+                  src="./assets/images/knight_hero_portrait_1797009384459.jpg"
+                  alt="Ilustración en tinta del pequeño caballero medieval sin espada"
+                />
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <footer class="title-footer">
+          Espacio o Clic para saltar · Tocar pantalla en móvil y tablet · Mantener pulsado para saltar más alto · 4 Fases consecutivas
+        </footer>
+      </section>
+
+      <!-- MODAL: INSTRUCCIONES -->
+      <div id="modal-instructions" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="instructions-title">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2 id="instructions-title" class="modal-title">INSTRUCCIONES</h2>
+            <button type="button" class="btn-icon" data-action="close-instructions" aria-label="Cerrar instrucciones">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+          <div class="modal-body">
+            <p>
+              El caballero <strong>corre automáticamente hacia la derecha</strong> y no puede detenerse ni retroceder. Tu única misión es calcular cada salto para esquivar enemigos, barricadas y obstáculos.
+            </p>
+            <h3>Controles</h3>
+            <p><strong>PC:</strong> Pulsa la <strong>Barra Espaciadora</strong> o haz <strong>Clic Izquierdo</strong> para saltar.</p>
+            <p><strong>Móvil y Tablet:</strong> <strong>Toca la pantalla</strong> para saltar.</p>
+            <p>Cuanto más tiempo mantengas pulsado el botón, mayor será la altura y duración del salto.</p>
+            <h3>Consejos de supervivencia</h3>
+            <ul>
+              <li><strong>Bosque Tenebroso:</strong> Recoge las llamas luminosas para disipar las tinieblas y distinguir mejor a orcos, diablillos y arañas.</li>
+              <li><strong>La Capital:</strong> Esquiva barricadas, carromatos en llamas, dragones (su fuego prende el suelo) y los cortes de aire rápidos de los caballeros oscuros.</li>
+              <li><strong>El Castillo y Fantasmas:</strong> Los fantasmas tenues no hacen daño; cuando se vuelven sólidos son letales. Recoge las llaves para alzar las puertas hasta la espada legendaria.</li>
+            </ul>
+          </div>
+          <div class="modal-actions modal-actions--row">
+            <button type="button" class="btn-paper" data-action="close-instructions">Cerrar</button>
+            <button type="button" class="btn-ink" data-action="play">JUGAR AHORA</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL: PAUSA -->
+      <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card modal-card--sm">
+          <h2 class="modal-title">JUEGO EN PAUSA</h2>
+          <p id="pause-subtitle" class="modal-subtitle"></p>
+          <div class="modal-actions">
+            <button type="button" class="btn-ink btn-full" data-action="toggle-pause">CONTINUAR</button>
+            <button type="button" class="btn-paper btn-full" data-action="retry">REINICIAR FASE</button>
+            <button type="button" class="btn-paper btn-full" data-action="return-title">MENÚ PRINCIPAL</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL: HAS MUERTO -->
+      <div id="modal-gameover" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card modal-card--center">
+          <h2 class="modal-title">HAS MUERTO</h2>
+          <p class="modal-subtitle">El caballero ha caído antes de alcanzar su destino.</p>
+          <div class="modal-stats">
+            <div>
+              <div class="stat-label">Nivel</div>
+              <div id="go-level" class="stat-value font-mono-tabular">1 / 4</div>
+            </div>
+            <div>
+              <div class="stat-label">Tiempo</div>
+              <div id="go-time" class="stat-value font-mono-tabular">00:00</div>
+            </div>
+            <div>
+              <div class="stat-label">Récord</div>
+              <div id="go-best" class="stat-value font-mono-tabular">00:00</div>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-ink btn-full" data-action="retry">VOLVER A INTENTAR</button>
+            <button type="button" class="btn-paper btn-full" data-action="return-title">MENÚ PRINCIPAL</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL: VICTORIA Y CRÉDITOS -->
+      <div id="modal-victory" class="modal-backdrop modal-backdrop--light hidden" role="dialog" aria-modal="true">
+        <div class="modal-card modal-card--wide">
+          <div class="victory-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+              <path d="M4 22h16" />
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+            </svg>
+          </div>
+          <h2 class="modal-title">EL HÉROE HA ENCONTRADO SU DESTINO</h2>
+          <p class="modal-subtitle">
+            La Espada Legendaria resplandece con luz sagrada, disipando las sombras del castillo y devolviendo la esperanza al reino.
+          </p>
+          <div class="modal-stats modal-stats--4">
+            <div>
+              <div class="stat-label">Tiempo total</div>
+              <div id="vic-time" class="stat-value font-mono-tabular">00:00</div>
+            </div>
+            <div>
+              <div class="stat-label">Llamas</div>
+              <div id="vic-flames" class="stat-value font-mono-tabular">0</div>
+            </div>
+            <div>
+              <div class="stat-label">Llaves</div>
+              <div id="vic-keys" class="stat-value font-mono-tabular">0</div>
+            </div>
+            <div>
+              <div class="stat-label">Esquivados</div>
+              <div id="vic-dodged" class="stat-value font-mono-tabular">0</div>
+            </div>
+          </div>
+          <div class="credits-block">
+            <div class="credits-block__title">CRÉDITOS</div>
+            <div>EL CABALLERO SIN ESPADA — Aventura Runner 3D Medieval</div>
+            <div>Escena Three.js y banda sonora procedimental · Gracias por jugar</div>
+          </div>
+          <div class="modal-actions modal-actions--center">
+            <button type="button" class="btn-ink" data-action="play">VOLVER A JUGAR</button>
+            <button type="button" class="btn-paper" data-action="return-title">MENÚ PRINCIPAL</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
   </body>
 </html>
